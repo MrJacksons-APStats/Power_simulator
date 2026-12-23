@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Errors and Power</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light;
+  --bg:#EEF2F7; --surface:#FFFFFF; --surface2:#F6F8FB; --ink:#0F1F33; --muted:#56677D;
+  --line:#D3DCE7; --band:#00274C; --maize:#FFCB05; --btn:#00274C;
+  --h0:#C8102E; --ha:#2774AE; --pow:#3E9B4F; --ok:#A9B6C6;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#06121F; --surface:#0D1F33; --surface2:#112840; --ink:#E7EEF7; --muted:#9BAEC4;
+    --line:#22405F; --btn:#2A639C; --h0:#FF6B6B; --ha:#6FB1EA; --pow:#63C174; --ok:#5D738B;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#06121F; --surface:#0D1F33; --surface2:#112840; --ink:#E7EEF7; --muted:#9BAEC4;
+  --line:#22405F; --btn:#2A639C; --h0:#FF6B6B; --ha:#6FB1EA; --pow:#63C174; --ok:#5D738B;
+}
+*,*::before,*::after{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:17px;line-height:1.4;font-variant-numeric:tabular-nums}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--band);color:#fff;padding:12px 20px 10px;border-bottom:5px solid var(--maize)}
+header .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:2px 18px}
+h1{margin:0;font-size:clamp(1.35rem,2.6vw,1.75rem);line-height:1.15}
+header p{margin:0;opacity:.88;font-size:.95rem}
+main{padding:14px 16px 40px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+h2{font-size:1.1rem;margin:0 0 4px}
+.sub{color:var(--muted);font-size:.92rem;margin:0 0 8px}
+.note{color:var(--muted);font-size:.92rem;margin:8px 0 0}
+.grid{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:14px;margin-bottom:14px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+svg{display:block;width:100%}
+svg text{fill:var(--ink);font-size:14px}
+svg .m{fill:var(--muted)}
+#curves{touch-action:pan-y}
+#handle{cursor:ew-resize}
+
+.hyp{display:flex;flex-wrap:wrap;gap:2px 20px;align-items:baseline;margin-bottom:4px}
+.hyp b{font-size:1.1rem}
+#story{color:var(--muted);font-size:.95rem}
+
+.tabs{display:inline-flex;flex-wrap:wrap;margin-left:auto;border:2px solid #fff;border-radius:8px;overflow:hidden}
+.tabs button{font:inherit;padding:5px 16px;border:0;background:transparent;color:#fff;cursor:pointer}
+.tabs button[aria-pressed="true"]{background:var(--maize);color:#00274C;font-weight:700}
+.check{display:inline-flex;gap:8px;align-items:center;cursor:pointer}
+.opts{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between;margin-top:10px}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 18px}
+.pair input[type=range]{min-width:64px}.pair input[type=number]{width:4.7em}
+.pair small{font-weight:400;color:var(--muted);font-size:.88rem}
+.check input{width:18px;height:18px;accent-color:var(--ha)}
+[hidden]{display:none!important}
+/* display buttons */
+.shows{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
+.show{font:inherit;text-align:left;color:var(--ink);background:var(--surface2);border:2px solid var(--line);border-radius:9px;padding:8px 12px;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px;align-items:center}
+.show .t{font-weight:700}
+.show .d{grid-column:1/-1;color:var(--muted);font-size:.86rem;line-height:1.3}
+.show .v{font-weight:700;font-size:1.5rem;line-height:1.2}
+.show[aria-pressed="true"]{border-color:var(--c);background:color-mix(in srgb,var(--c) 13%,var(--surface))}
+.show[aria-pressed="false"] .v{color:var(--muted)}
+
+/* controls */
+.ctl{padding:9px 0;border-top:1px solid var(--line)}
+.ctl:first-of-type{border-top:0;padding-top:4px}
+.ctl label,.ctl .lab{display:block;font-weight:700;margin-bottom:3px}
+input[type=number]{font:inherit;width:5.4em;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface2);color:var(--ink)}
+input[type=range]{flex:1;min-width:110px;height:28px;accent-color:var(--band)}
+#pa-r{accent-color:var(--ha)}#p0-r{accent-color:var(--h0)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #n-r,:root:not([data-theme="light"]) #sd-r,:root:not([data-theme="light"]) #al-r{accent-color:var(--maize)}}
+:root[data-theme="dark"] #n-r,:root[data-theme="dark"] #sd-r,:root[data-theme="dark"] #al-r{accent-color:var(--maize)}
+.chip{font:inherit;font-size:.93rem;padding:5px 12px;min-height:34px;border:1px solid var(--line);border-radius:999px;background:var(--surface2);color:var(--ink);cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--maize);color:#00274C;border-color:var(--maize);font-weight:700}
+.btn{font:inherit;font-weight:700;padding:8px 14px;border-radius:8px;border:2px solid var(--btn);background:var(--btn);color:#fff;cursor:pointer}
+.btn.alt{background:transparent;color:var(--ink);border-color:var(--line)}
+.linkbtn{font:inherit;font-size:.92rem;background:none;border:0;color:var(--ha);text-decoration:underline;cursor:pointer;padding:0}
+button:focus-visible,input:focus-visible{outline:3px solid var(--maize);outline-offset:2px}
+.warn{color:var(--h0);font-weight:700}
+
+/* tables */
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.95rem}
+th,td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:right}
+th{color:var(--muted);font-size:.87rem}
+#cmp{min-width:560px}
+#cmp td{white-space:nowrap}
+#cmp th:first-child,#cmp td:first-child{text-align:left}
+#cmp tr.now td{background:color-mix(in srgb,var(--maize) 15%,transparent);font-weight:700}
+#tally{table-layout:fixed}
+#tally th,#tally td{text-align:left;vertical-align:top;border:1px solid var(--line)}
+#tally th:first-child{width:27%}
+#tally .n{display:block;font-size:1.25rem;font-weight:700}
+#tally .last{outline:3px solid var(--maize);outline-offset:-3px}
+.sw{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px}
+.latest{background:var(--surface2);border-radius:8px;padding:9px 12px;margin-top:10px}
+.latest b.tag{padding:1px 8px;border-radius:5px;border:2px solid var(--c)}
+@media (max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:560px){.shows{grid-template-columns:minmax(0,1fr);gap:7px}main{padding:10px 8px 30px}.panel{padding:12px 11px}}
+.nw{white-space:nowrap}
+:root{--sl:#00274C}:root[data-theme="dark"]{--sl:#FFCB05}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--sl:#FFCB05}}
+.pair input[type=range]{accent-color:var(--sl)}#p1-r,#p2-r{accent-color:var(--ha)!important}
+@media (min-width:561px) and (max-width:1399px){header p{display:none}}
+@media (max-width:700px){.tabs{display:grid;grid-template-columns:1fr 1fr;width:100%;margin:6px 0 2px}.tabs button{padding:6px 4px;font-size:.93rem}}
+/* activities */
+.ptabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+h3{font-size:1rem;margin:0 0 6px}
+.step{padding:12px 0;border-top:1px solid var(--line)}.step:first-child{border-top:0;padding-top:4px}
+.step p{margin:0 0 8px;max-width:70ch}
+.fb{margin:10px 0 8px!important;padding:8px 12px;border-radius:8px;max-width:72ch}
+.fb.good{background:color-mix(in srgb,var(--pow) 16%,var(--surface));border:1px solid var(--pow)}
+.fb.bad{background:color-mix(in srgb,var(--h0) 10%,var(--surface));border:1px solid var(--h0)}
+.score{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.score div{background:var(--surface2);border-radius:8px;padding:7px 11px;font-size:.9rem;color:var(--muted)}
+.score b{display:block;font-size:1.3rem;color:var(--ink)}
+.even{grid-template-columns:repeat(2,minmax(0,1fr))}
+.chrow{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:space-between}.chrow>div:first-child{flex:1 1 420px}.fb{max-width:none}
+.goal{font-size:1.1rem;font-weight:700;margin:10px 0 4px;max-width:75ch}
+.sent{font-size:1.2rem;line-height:1.75;margin:10px 0;max-width:75ch}
+.blank{border-bottom:2px dashed var(--muted);color:var(--muted);padding:0 6px}
+.blank.on{color:var(--ink);font-weight:700;border-bottom:2px solid var(--ha)}
+.blank.on.good{border-color:var(--pow);background:color-mix(in srgb,var(--pow) 16%,transparent)}
+.blank.on.bad{border-color:var(--h0);background:color-mix(in srgb,var(--h0) 12%,transparent)}
+.opt{display:grid;gap:7px}
+.given{color:var(--ink)}
+.opt button{font:inherit;text-align:left;padding:9px 13px;border:2px solid var(--line);border-radius:8px;background:var(--surface2);color:var(--ink);cursor:pointer}
+.opt button[aria-pressed="true"]{border-color:var(--maize);background:color-mix(in srgb,var(--maize) 18%,var(--surface));font-weight:700}
+#predict{margin-top:10px;border:2px solid var(--maize);border-radius:9px;padding:10px 13px}
+#predict p{margin:0 0 8px}#predict p:last-child{margin:0}
+button:disabled,input:disabled{opacity:.45;cursor:not-allowed}
+[data-cut]{cursor:ew-resize}
+@media (max-width:900px){.even{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>Errors and power</h1>
+  <p>See how often a significance test makes the right decision.</p>
+  <nav class="tabs" aria-label="Activities"><button data-go="explore">Explore</button><button data-go="mystery" data-use="mystery">Mystery mode</button><button data-go="challenges" data-use="challenges">Challenges</button><button data-go="words" data-use="words">Say it in words</button></nav>
+</div></header>
+
+<main class="wrap">
+  <div class="ptabs" data-act="explore" role="group" aria-label="Parameter"><button class="chip" data-m="prop">Proportion</button><button class="chip" data-m="mean">Mean</button><button class="chip" data-m="dprop">Difference in proportions</button><button class="chip" data-m="dmean">Difference in means</button></div>
+
+  <section class="panel" id="challenge" data-act="challenges" style="margin-bottom:14px" hidden>
+    <div class="row" id="chpick"></div>
+    <div class="chrow"><div><p class="goal" id="chgoal"></p>
+    <p class="sub" id="chcan" style="margin:0"></p></div>
+    <div class="row"><button class="btn" id="chcheck">Check my answer</button><button class="btn alt" id="chreset">Start this one over</button></div></div>
+    <div id="chmsg" aria-live="polite"></div>
+  </section>
+
+  <div class="grid" data-act="explore challenges">
+    <section class="panel" aria-label="Sampling distributions">
+      <div class="hyp"><b id="hyps"></b><span id="story"></span></div>
+      <svg id="curves" role="img"></svg>
+      <p class="note" id="ghostnote" style="margin:4px 0 0"></p>
+      <div id="predict" aria-live="polite" hidden></div>
+      <div class="shows">
+        <button class="show" id="s1" data-s="t1" style="--c:var(--h0)" aria-pressed="false"><span class="t">Display Type I error</span><span class="v">?</span><span class="d">Red curve: H₀ is true, but we reject it</span></button>
+        <button class="show" id="s2" data-s="t2" style="--c:var(--ha)" aria-pressed="false"><span class="t">Display Type II error</span><span class="v">?</span><span class="d">Blue curve: Hₐ is true, but we don’t reject H₀</span></button>
+        <button class="show" id="s3" data-s="pw" style="--c:var(--pow)" aria-pressed="false"><span class="t">Display power</span><span class="v">?</span><span class="d">Blue curve: Hₐ is true, and we reject H₀</span></button>
+      </div>
+      <div class="opts"><label class="check"><input type="checkbox" id="crit"> Show critical value(s) and rejection region(s)</label>
+        <label class="check" data-use="ghost"><input type="checkbox" id="ghost" checked> Show previous curves</label>
+        <span data-act="explore"><label class="check" data-use="predict"><input type="checkbox" id="predon"> Predict first</label></span>
+        <button class="btn alt" data-act="explore" id="pgb" aria-expanded="false" aria-controls="pg">Show power graph</button></div>
+    </section>
+
+    <section class="panel" aria-label="Settings">
+      <div class="ctl" data-act="explore">
+        <span class="lab">Start from</span>
+        <div class="row">
+          <button class="chip" data-pre="ft">Free throws</button>
+          <button class="chip" data-pre="party">Graduation party</button>
+          <button class="chip" data-pre="basic">Basic example</button>
+          <button class="chip" data-pre="sleep">Hours of sleep</button>
+          <button class="chip" data-pre="prom">Prom</button>
+          <button class="chip" data-pre="toys">Better sleep</button>
+          <button class="chip" data-pre="vitamin">Multivitamin</button>
+          <button class="chip" data-pre="menu">Starbucks menus</button>
+        </div>
+      </div>
+      <div class="ctl">
+        <label for="p0" data-for="prop mean">Null value <span class="sym0"></span></label>
+        <div class="row" data-for="prop mean"><input type="range" id="p0-r" min="0.05" max="0.95" step="0.01" aria-label="Null value slider"><input type="number" id="p0" step="any"></div>
+        <div class="row" style="margin:5px 0" role="group" aria-label="Alternative hypothesis">
+          <span>H<sub>a</sub>:</span>
+          <button class="chip" data-d="lt"></button><button class="chip" data-d="gt"></button><button class="chip" data-d="ne"></button>
+        </div>
+      </div>
+      <div class="ctl" data-for="prop mean dmean">
+        <label for="pa">True <span id="pword"></span> if H<sub>a</sub> is true<span data-for="prop mean"> (alternative <span class="sym"></span>)</span></label>
+        <div class="row"><input type="range" id="pa-r" min="0.01" max="0.99" step="0.01" aria-label="Alternative value slider"><input type="number" id="pa" step="any"></div>
+      </div>
+      <div class="ctl" data-for="dprop" style="padding-bottom:0"><b>True proportions if H<sub>a</sub> is true</b></div>
+      <div class="ctl pair" style="border:0;padding-top:4px" data-for="dprop"><div><label for="p1"><i>p</i><sub>1</sub><small data-g="0"></small></label><div class="row"><input type="range" id="p1-r" aria-label="p1 slider"><input type="number" id="p1" step="any"></div></div><div><label for="p2"><i>p</i><sub>2</sub><small data-g="1"></small></label><div class="row"><input type="range" id="p2-r" aria-label="p2 slider"><input type="number" id="p2" step="any"></div></div></div>
+      <div class="note" id="pamsg" style="margin:0 0 4px" aria-live="polite"></div>
+      <div class="ctl pair" data-for="dprop dmean"><div><label for="n1"><i>n</i><sub>1</sub><small data-g="0"></small></label><div class="row"><input type="range" id="n1-r" aria-label="n1 slider"><input type="number" id="n1" step="any"></div></div><div><label for="n2"><i>n</i><sub>2</sub><small data-g="1"></small></label><div class="row"><input type="range" id="n2-r" aria-label="n2 slider"><input type="number" id="n2" step="any"></div></div><p class="note nnote" style="margin:0;grid-column:1/-1">The slider moves by 1s to 200, then by 100s to 1,000.</p></div>
+      <div class="ctl pair" data-for="dmean"><div><label for="sd1">σ<sub>1</sub><small data-g="0"></small></label><div class="row"><input type="range" id="sd1-r" aria-label="σ1 slider"><input type="number" id="sd1" step="any"></div></div><div><label for="sd2">σ<sub>2</sub><small data-g="1"></small></label><div class="row"><input type="range" id="sd2-r" aria-label="σ2 slider"><input type="number" id="sd2" step="any"></div></div></div>
+      <div class="ctl" data-for="prop mean">
+        <label for="n">Sample size <i>n</i></label>
+        <div class="row"><input type="range" id="n-r" min="5" max="200" step="1" aria-label="Sample size slider"><input type="number" id="n" min="5" max="5000" step="1"></div>
+        <p class="note nnote" style="margin:0">The slider moves by 1s to 200, then by 100s to 1,000.</p>
+      </div>
+      <div class="ctl">
+        <label for="al">Significance level α</label>
+        <div class="row"><input type="range" id="al-r" min="0.01" max="0.25" step="0.01" aria-label="Significance level slider"><input type="number" id="al" step="any"></div>
+      </div>
+      <div class="ctl" data-for="mean">
+        <label for="sd">Population standard deviation σ</label>
+        <div class="row"><input type="range" id="sd-r" aria-label="Standard deviation slider"><input type="number" id="sd" step="any"></div>
+      </div>
+      <div class="ctl" data-act="explore" style="padding-bottom:0"><button class="btn" id="save">Save these settings to compare</button></div>
+    </section>
+  </div>
+
+  <div data-act="explore">
+  <section class="panel" id="pg" style="margin-bottom:14px" hidden>
+    <h2>Power graph</h2>
+    <p class="sub" id="gyou"></p>
+    <div class="row" role="group" aria-label="What to change" style="margin-bottom:6px"><b>Change:</b><button class="chip" data-x="n">Sample size</button><button class="chip" data-x="al">α</button><button class="chip" data-x="pa">Alternative value</button></div>
+    <svg id="graph" role="img"></svg>
+  </section>
+
+  <section class="panel" style="margin-bottom:14px">
+    <h2>Compare settings</h2>
+    <p class="sub">Save your starting point, change one thing, and save again. A “?” fills in when you display that probability above.</p>
+    <div class="tablewrap"><table id="cmp"><thead id="loghead"></thead><tbody id="log"></tbody></table></div>
+    <p style="margin:8px 0 0"><button class="linkbtn" id="clear">Clear saved settings</button></p>
+  </section>
+
+  <div class="grid">
+    <section class="panel">
+      <h2>Try it: take samples and run the test</h2>
+      <p class="sub">Choose what’s really true, then take random samples. Each one gets its own significance test at your α.</p>
+      <div class="row" style="margin-bottom:10px" role="group" aria-label="What is really true">
+        <b>The truth:</b><button class="chip" data-t="h0"></button><button class="chip" data-t="ha"></button>
+      </div>
+      <div class="row">
+        <button class="btn" data-k="1">1 sample</button><button class="btn" data-k="10">10 samples</button><button class="btn" data-k="100">100 samples</button><button class="btn" data-k="1000">1,000 samples</button>
+        <button class="btn alt" id="reset">Clear samples</button>
+      </div>
+      <div class="latest" id="latest" aria-live="polite"></div>
+      <svg id="sim" role="img" style="margin-top:8px"></svg>
+      <p class="note" id="simnote"></p>
+    </section>
+    <section class="panel">
+      <h2>What happened</h2>
+      <p class="sub">Every sample lands in one of four boxes.</p>
+      <table id="tally"><thead><tr><th>Decision</th><th>H₀ true</th><th>H<sub>a</sub> true</th></tr></thead><tbody id="tb"></tbody></table>
+      <p class="note">Each proportion is out of the samples taken with that truth, so each column adds to 1.</p>
+    </section>
+  </div>
+  </div>
+
+  <div id="mystery" data-act="mystery" hidden>
+    <div class="ptabs" id="mypick" role="group" aria-label="Problem"></div>
+    <div class="grid even">
+      <section class="panel" id="mysteps" aria-live="polite"></section>
+      <section class="panel">
+        <div class="hyp"><b id="myhyp"></b><span id="mystory" class="sub" style="margin:0"></span></div>
+        <svg id="mycurves" role="img"></svg>
+        <p class="note" id="mynote"></p>
+        <div class="score" id="myscore"></div>
+      </section>
+    </div>
+  </div>
+
+  <div id="words" data-act="words" hidden>
+    <div class="ptabs" id="wpick" role="group" aria-label="Problem"></div>
+    <section class="panel">
+      <div class="row" id="wask" role="group" aria-label="What to interpret" style="margin-bottom:10px"></div>
+      <p style="margin:0 0 2px" id="winfo"></p><p class="sub" id="wstory"></p>
+      <p class="sent" id="wsent" aria-live="polite"></p>
+      <button class="btn" id="wcheck">Check my sentence</button>
+      <div id="wmsg" aria-live="polite"></div>
+      <div id="wslots" style="margin-top:12px"></div>
+    </section>
+  </div>
+</main>
+
+<script>
+// ---------- turn parts of the page on or off ----------
+// Teachers: change true to false to remove a part.
+const USE={
+  ghost:true,       // dashed outline of the curves before the last change
+  predict:true,     // "Predict first" checkbox
+  dragCutoff:true,  // drag the critical value line to change alpha
+  mystery:true,     // Mystery mode tab
+  challenges:true,  // Challenges tab
+  words:true        // Say it in words tab (sentence builder)
+};
+const TABNAMES=['explore','mystery','challenges','words']; // link straight to a tab with #mystery, #challenges or #words
+(function(){
+const $=id=>document.getElementById(id),all=s=>document.querySelectorAll(s);
+// ---------- math ----------
+function invNorm(p){ // Acklam
+  const a=[-3.969683028665376e+01,2.209460984245205e+02,-2.759285104469687e+02,1.383577518672690e+02,-3.066479806614716e+01,2.506628277459239e+00],
+  b=[-5.447609879822406e+01,1.615858368580409e+02,-1.556989798598866e+02,6.680131188771972e+01,-1.328068155288572e+01],
+  c=[-7.784894002430293e-03,-3.223964580411365e-01,-2.400758277161838e+00,-2.549732539343734e+00,4.374664141464968e+00,2.938163982698783e+00],
+  d=[7.784695709041462e-03,3.224671290700398e-01,2.445134137142996e+00,3.754408661907416e+00];
+  let q,r;
+  if(p<0.02425){q=Math.sqrt(-2*Math.log(p));return(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);}
+  if(p>1-0.02425)return -invNorm(1-p);
+  q=p-0.5;r=q*q;return(((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q/(((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1);
+}
+function cdf(z){ // Numerical Recipes erfc, error < 1.2e-7
+  const x=Math.abs(z)/Math.SQRT2,t=1/(1+x/2);
+  const e=t*Math.exp(-x*x-1.26551223+t*(1.00002368+t*(.37409196+t*(.09678418+t*(-.18628806+t*(.27886807+t*(-1.13520398+t*(1.48851587+t*(-.82215223+t*.17087277)))))))));
+  return z>0?1-e/2:e/2;
+}
+// ---------- the four kinds of test ----------
+// p0 = null value, pa = alternative value (for differences: p0 is 0 and pa is group 1 minus group 2)
+const L_P=[.01,.99,.01],L_N=[5,200,1],L_A=[.01,.25,.01];
+const MODE={
+  prop:{par:'p',html:'<i>p</i>',st:'p̂',stName:'Sample proportion',word:'proportion',keys:['p0','pa','n','al']},
+  mean:{par:'μ',html:'μ',st:'x̄',stName:'Sample mean',word:'mean',keys:['p0','pa','n','sd','al']},
+  dprop:{par:'p₁ − p₂',html:'<i>p</i><sub>1</sub> − <i>p</i><sub>2</sub>',st:'p̂₁ − p̂₂',stName:'Difference in sample proportions',diff:true,keys:['p1','p2','n1','n2','al']},
+  dmean:{par:'μ₁ − μ₂',html:'μ<sub>1</sub> − μ<sub>2</sub>',st:'x̄₁ − x̄₂',stName:'Difference in sample means',word:'difference',diff:true,keys:['pa','n1','n2','sd1','sd2','al']}
+};
+const PRE={
+  ft:{mode:'prop',p0:.7,dir:'lt',pa:.53,n:50,al:.05,one:'shots made',lim:{},story:'Mrs. Zikeli claims she makes 70% of her free throws. Mr. Jackson thinks it’s less.'},
+  party:{mode:'prop',p0:.75,dir:'ne',pa:.7,n:25,al:.05,one:'guests attending',lim:{},story:'A student tests whether 75% of invited guests will come to her graduation party.'},
+  basic:{mode:'mean',p0:0,dir:'gt',pa:1.5,n:30,al:.05,sd:3,lim:{pa:[-3,3,.1],sd:[1,6,.1]},story:'Is the mean change greater than 0?'},
+  sleep:{mode:'mean',p0:8,dir:'lt',pa:7.5,n:40,al:.05,sd:1.5,lim:{pa:[6.5,9.5,.1],sd:[.5,3,.1]},story:'Students are told to get 8 hours of sleep. Is the mean at this school less?'},
+  prom:{mode:'dprop',p0:0,dir:'gt',p1:.7,p2:.55,n1:45,n2:50,al:.05,lim:{},g:['seniors','juniors'],story:'Is a higher proportion of seniors than juniors going to prom?'},
+  toys:{mode:'dprop',p0:0,dir:'lt',p1:.4,p2:.6,n1:100,n2:80,al:.01,lim:{},g:['stuffed animal','blanket'],story:'Do fewer children sleep better with a stuffed animal than with a blanket?'},
+  vitamin:{mode:'dmean',p0:0,dir:'gt',pa:1.5,n1:1781,n2:1781,sd1:18.4,sd2:18.7,al:.05,lim:{pa:[-4,4,.1],n1:[200,4000,1],n2:[200,4000,1],sd1:[10,30,.1],sd2:[10,30,.1]},g:['multivitamin','placebo'],story:'Does a daily multivitamin raise the mean memory score?'},
+  menu:{mode:'dmean',p0:0,dir:'lt',pa:-50,n1:30,n2:40,sd1:100,sd2:75,al:.05,lim:{pa:[-120,120,5],sd1:[25,200,1],sd2:[25,200,1]},g:['labeled menus','no labels'],story:'Is the mean number of calories per receipt lower when menus are labeled?'}
+};
+const showE={t1:false,t2:false,pw:false},showC={t1:true,t2:true,pw:true};let show=showE;
+let graphX='n';
+// each tab keeps its own settings, saved rows and samples; S is the tab on screen
+const newSims=()=>({h0:{x:{},rej:0,tot:0},ha:{x:{},rej:0,tot:0},last:null});
+const load=k=>{const o={...PRE[k],pre:k,lim:{p0:[.05,.95,.01],pa:L_P,p1:L_P,p2:L_P,n:L_N,n1:L_N,n2:L_N,al:L_A,...PRE[k].lim}};if(o.mode==='dprop')o.pa=r2(o.p1-o.p2);return o;};
+const r2=v=>Math.round(v*100)/100,clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const start=k=>({...load(k),truth:'ha',log:[],id:1,sims:newSims()});
+const TABS={prop:start('ft'),mean:start('basic'),dprop:start('prom'),dmean:start('vitamin')};
+let S=TABS.prop,dom=null,drag=false;
+const mo=()=>MODE[S.mode],isMean=()=>S.mode==='mean'||S.mode==='dmean',clearSims=()=>{S.sims=newSims();};
+const neg=s=>s.replace('-','−');
+const f3=v=>v>0&&v<.0005?'<0.001':v<1&&v>.9995?'>0.999':v.toFixed(3);
+const f2=v=>v.toFixed(3).replace(/0$/,'');
+const fp=v=>isMean()?neg(String(+v.toFixed(4))):Math.abs(v)<1e-9?'0':neg(f2(v)); // a parameter value
+const fs=v=>neg(isMean()?v.toFixed(clamp(3-Math.floor(Math.log10(S.sd||S.sd1)),0,5)):v.toFixed(3)); // a statistic
+const par=()=>mo().par,hyps=()=>`H<sub>0</sub>: ${mo().html} = ${fp(S.p0)} &nbsp; H<sub>a</sub>: ${mo().html} ${hs(S.dir)} ${fp(S.p0)}`;
+const sign={lt:'<',gt:'>',ne:'≠'},hs=d=>sign[d].replace('<','&lt;');
+const comma=x=>x.toLocaleString('en-US');
+const pooled=s=>(s.n1*s.p1+s.n2*s.p2)/(s.n1+s.n2);
+
+function calc(s){
+  let s0,sa;
+  if(s.mode==='prop'){s0=Math.sqrt(s.p0*(1-s.p0)/s.n);sa=Math.sqrt(s.pa*(1-s.pa)/s.n);}
+  else if(s.mode==='mean')s0=sa=s.sd/Math.sqrt(s.n);
+  else if(s.mode==='dmean')s0=sa=Math.sqrt(s.sd1**2/s.n1+s.sd2**2/s.n2);
+  else{const pc=pooled(s);s0=Math.sqrt(pc*(1-pc)*(1/s.n1+1/s.n2));sa=Math.sqrt(s.p1*(1-s.p1)/s.n1+s.p2*(1-s.p2)/s.n2);}
+  const z=invNorm(1-(s.dir==='ne'?s.al/2:s.al)),lo=s.dir==='gt'?null:s.p0-z*s0,hi=s.dir==='lt'?null:s.p0+z*s0;
+  let pw=0;if(lo!==null)pw+=cdf((lo-s.pa)/sa);if(hi!==null)pw+=1-cdf((hi-s.pa)/sa);
+  return{s0,sa,z,lo,hi,t1:s.al,t2:1-pw,pw};
+}
+const rejZ=(z,c)=>S.dir==='lt'?z<-c.z:S.dir==='gt'?z>c.z:Math.abs(z)>c.z;
+const pval=z=>S.dir==='lt'?cdf(z):S.dir==='gt'?1-cdf(z):2*(1-cdf(Math.abs(z)));
+const zDiff=(x1,x2)=>{const pc=(x1+x2)/(S.n1+S.n2);return pc===0||pc===1?0:(x1/S.n1-x2/S.n2)/Math.sqrt(pc*(1-pc)*(1/S.n1+1/S.n2));};
+function pmf(n,p){const o=[];let lg=n*Math.log(1-p);for(let x=0;x<=n;x++){o.push(Math.exp(lg));lg+=Math.log((n-x)/(x+1))+Math.log(p/(1-p));}return o;}
+function exactReject(c){ // exact binomial chance of rejecting under the chosen truth
+  const h0=S.truth==='h0';let t=0;
+  if(S.mode==='prop'){pmf(S.n,h0?S.p0:S.pa).forEach((q,x)=>{if(rejZ((x/S.n-S.p0)/c.s0,c))t+=q;});return t;}
+  if(S.n1*S.n2>1e6)return null;
+  const pc=pooled(S),A=pmf(S.n1,h0?pc:S.p1),B=pmf(S.n2,h0?pc:S.p2);
+  for(let i=0;i<A.length;i++)if(A[i]>1e-12)for(let j=0;j<B.length;j++)if(B[j]>1e-12&&rejZ(zDiff(i,j),c))t+=A[i]*B[j];
+  return t;
+}
+// ---------- sample size slider: by 1s to 200, then by 100s to 1,000 ----------
+// each step of 100 takes GAP slider positions, so it is wide enough to land on
+const GAP=20,big=k=>k[0]==='n'&&S.lim[k]===L_N;
+const toPos=(k,v)=>!big(k)||v<=200?v:200+Math.min(8,(v-200)/100)*GAP;
+let seen={};
+function readSlider(k,e){
+  const pos=+e.target.value;if(!big(k))return pos;
+  if(e.type==='change'&&seen.k===k&&seen.pos===pos)return seen.v; // same move, already read
+  const cur=pending&&pending.k===k?pending.nv:S[k],was=toPos(k,cur);
+  let v=pos<=200?pos:200+100*Math.round((pos-200)/GAP);
+  if(!held&&Math.abs(pos-was)<=1&&(pos>200||was>200)) // arrow keys: go to the next stop
+    v=pos>was?Math.min(1000,(Math.floor(cur/100)+1)*100):pos<was?Math.max(200,(Math.ceil(cur/100)-1)*100):cur;
+  seen={k,pos,v};return v;
+}
+// ---------- keeping settings consistent ----------
+const say=t=>{$('pamsg').textContent=t;};
+function fixPa(v,flip){ // keep the alternative value on the side that Ha describes
+  const{p0,dir}=S,M=isMean(),[lo,hi,step]=S.lim.pa,rd=M?x=>+x.toFixed(4):r2;let msg='';
+  v=rd(clamp(v,lo,hi));
+  if(dir==='lt'?v>=p0:dir==='gt'?v<=p0:v===p0){
+    if(flip)v=rd(2*p0-v);
+    if(dir==='lt')v=Math.min(v,rd(p0-step));else if(dir==='gt')v=Math.max(v,rd(p0+step));else if(v===p0)v=rd(p0-step);
+    if(!M)v=rd(clamp(v,lo,hi));
+    if(!flip)msg=`Hₐ says ${par()} ${sign[dir]} ${fp(p0)}, so the alternative ${mo().diff?'difference':par()} ${dir==='ne'?'can’t equal':'has to be '+(dir==='lt'?'below':'above')} ${fp(p0)}.`;
+  }
+  S.pa=v;say(msg);
+}
+function fixPair(k,v){ // two proportions: k is the one being changed
+  const o=k==='p1'?'p2':'p1',q=S[o],up=(S.dir==='gt')===(k==='p1');v=r2(clamp(v,.01,.99));let msg='';
+  if(S.dir==='ne'){if(v===q){v=r2(q>.5?q-.01:q+.01);msg='Hₐ says p₁ − p₂ ≠ 0, so p₁ and p₂ can’t be equal.';}}
+  else if(up?v<=q:v>=q){v=r2(up?q+.01:q-.01);msg=`Hₐ says p₁ − p₂ ${sign[S.dir]} 0, so p₁ has to be ${S.dir==='gt'?'above':'below'} p₂.`;
+    if(v>.99||v<.01){v=r2(clamp(v,.01,.99));S[o]=r2(up?v-.01:v+.01);}}
+  S[k]=v;S.pa=r2(S.p1-S.p2);say(msg);
+}
+function rescale(){ // means: when a typed value is off the sliders, re-center them on the new problem
+  const base=S.mode==='mean'?S.sd:Math.abs(S.pa),u=10**Math.floor(Math.log10(base/3)),m=S.p0,w=Math.max(base*1.2,Math.abs(S.pa-m)*1.2);
+  S.lim.pa=[+(m-Math.ceil(w/u)*u).toFixed(6),+(m+Math.ceil(w/u)*u).toFixed(6),+u.toFixed(6)];
+}
+function niceStep(x){const u=10**Math.floor(Math.log10(x)),q=x/u;return u*(q<=1.0001?1:q<=2.0001?2:q<=5.0001?5:10);}
+// ---------- ghost curves and predictions ----------
+let ghost=null,gK='',gT=0,held=false,pending=null,verdict='';const score=[0,0];
+const label=k=>{const D=S.mode==='dmean';return k==='pa'?(D?'the true difference':`the alternative ${mo().html}`):k==='al'?'α':k==='p0'?`the null value`:({n:'<i>n</i>',n1:'<i>n</i>₁',n2:'<i>n</i>₂',p1:'<i>p</i>₁',p2:'<i>p</i>₂',sd:'σ',sd1:'σ₁',sd2:'σ₂'})[k];};
+const val=(k,v)=>k[0]==='n'?comma(v):k==='al'?f2(v):fp(v);
+const keyOf=k=>k==='pa'&&S.mode==='dprop'?'p1':k;
+const can=k=>act!=='challenges'||CH[ci].allow.includes(k);
+const predicting=()=>USE.predict&&act==='explore'&&$('predon').checked;
+function clearChange(){ghost=pending=null;verdict='';gK='';}
+function touch(k){ // remember the picture before this change; one drag, or quick repeated steps, counts as one change
+  const now=Date.now();if(gK!==k||(!held&&now-gT>1200))ghost={s:{...S},k};gK=k;gT=now;
+}
+function propose(k,v){ // predict first: hold the change until the student answers
+  const keep=S;k=keyOf(k)==='p1'&&k==='pa'?(v=S.p2+v,'p1'):k;S={...S,lim:{...S.lim}};apply(k,v);const nv=S[k];S=keep;
+  pending=nv===S[k]?null:{k,nv};verdict='';render();
+  if(pending)$('predict').scrollIntoView({block:'nearest'});
+}
+function answer(a){
+  const{k,nv}=pending,old=S[k],p0=calc(S).pw;pending=null;touch(k);apply(k,nv);
+  const p1=calc(S).pw,d=p1-p0,t=Math.abs(d)<.0005?'same':d>0?'up':'down',ok=a===t;score[1]++;if(ok)score[0]++;
+  verdict=`<p><b>${ok?'You got it.':'Not this time.'}</b> Changing ${label(k)} from ${val(k,old)} to ${val(k,nv)} made power ${t==='same'?'stay the same':t==='up'?'go up':'go down'}${show.pw?`: ${f3(p0)} to ${f3(p1)}`:''}. Predictions right: ${score[0]} of ${score[1]}.</p>`;
+  changed();
+}
+function drawChange(){
+  const p=$('predict'),same=ghost&&S[keyOf(ghost.k)]===ghost.s[keyOf(ghost.k)];
+  if(ghost)ghost.on=!same;
+  $('ghostnote').innerHTML=USE.ghost&&$('ghost').checked&&ghost&&!same?`Dashed: before you changed ${label(keyOf(ghost.k))} from ${val(keyOf(ghost.k),ghost.s[keyOf(ghost.k)])} to ${val(keyOf(ghost.k),S[keyOf(ghost.k)])}.`:'';
+  p.hidden=!(predicting()&&(pending||verdict));
+  if(p.hidden)return;
+  p.innerHTML=pending?`<p>You’re changing ${label(pending.k)} from ${val(pending.k,S[pending.k])} to ${val(pending.k,pending.nv)}. <b>What will happen to power?</b></p><div class="row"><button class="chip" data-a="up">It will go up</button><button class="chip" data-a="down">It will go down</button><button class="chip" data-a="same">It will stay the same</button><button class="linkbtn" data-a="cancel">Cancel this change</button></div>`:verdict;
+  if(pending){$(pending.k).value=pending.nv;$(pending.k+'-r').value=toPos(pending.k,pending.nv);}
+}
+$('predict').addEventListener('click',e=>{const a=e.target.dataset.a;if(!a)return;if(a==='cancel'){pending=null;render();}else answer(a);});
+function changed(){
+  clearSims();if(act==='challenges')msgs[ci]=null;
+  if(S.pre&&(S.p0!==PRE[S.pre].p0||S.dir!==PRE[S.pre].dir))S.pre=null;
+  render();
+}
+// ---------- drawing ----------
+function domain(){
+  if(drag&&dom)return dom;
+  const c=calc(S);let a,b;
+  if(S.mode==='prop'){
+    if(S.n<25)return dom=[0,1];
+    a=Math.min(S.p0-.35,S.pa-.3);b=Math.max(S.p0+.35,S.pa+.3);
+    return dom=[Math.max(0,Math.floor(a*10+1e-6)/10),Math.min(1,Math.ceil(b*10-1e-6)/10)];
+  }
+  if(S.mode==='dprop'){a=Math.floor(Math.min(-.4,S.pa-.3)*10+1e-6)/10;b=Math.ceil(Math.max(.4,S.pa+.3)*10-1e-6)/10;}
+  else{const[l,h]=S.lim.pa,g=(h-l)/6;a=l-g;b=h+g;}
+  const lo=Math.min(S.p0,S.pa)-2*c.s0,hi=Math.max(S.p0,S.pa)+2*c.s0,w=(b-a)/4;
+  for(let i=0;i<60&&(a>lo||b<hi);i++){a-=w;b+=w;}
+  if(S.mode==='dprop'){a=Math.max(-1,a);b=Math.min(1,b);}
+  return dom=[a,b];
+}
+function frame(id){const W=Math.max(280,$(id||'curves').clientWidth||$('curves').clientWidth||800),L=14,R=W-14,[a,b]=domain();return{W,L,R,a,b,X:v=>L+(v-a)/(b-a)*(R-L)};}
+function axis(F,y){
+  let s=`<line x1="${F.L}" x2="${F.R}" y1="${y}" y2="${y}" stroke="var(--muted)" stroke-width="1.5"/>`;
+  const q=S.mode==='prop'?.1:niceStep((F.b-F.a)/(F.W<520?6:11)),dc=Math.max(0,-Math.floor(Math.log10(q)+1e-9));
+  for(let k=Math.ceil(F.a/q-1e-6);k<=F.b/q+1e-6;k++){const x=F.X(k*q);s+=`<line x1="${x}" x2="${x}" y1="${y}" y2="${y+6}" stroke="var(--muted)"/><text class="m" x="${x}" y="${y+21}" text-anchor="middle">${k===0?'0':neg((k*q).toFixed(dc))}</text>`;}
+  return s;
+}
+function lab(F,x,y,txt,col){const w=txt.length*8.2;x=clamp(x,F.L+w/2,F.R-w/2);return`<text x="${x}" y="${y}" text-anchor="middle" font-weight="700" style="fill:${col};font-size:15px">${txt}</text>`;}
+
+const curShow=()=>show;
+function drawCurves(c,o={}){ // o: id, show, crit, mark (a sample statistic) and truth (fades the other curve)
+  const id=o.id||'curves',main=id==='curves',show=o.show||curShow(),crit=o.crit===undefined?$('crit').checked:o.crit,g=main&&USE.ghost&&$('ghost').checked&&ghost&&ghost.on?ghost.s:null,gc=g&&calc(g);
+  const F=frame(id),{X}=F,small=F.W<520,top=48,base=small?225:275,H=base+(crit?72:28);
+  const pdf=(x,m,s)=>Math.exp(-((x-m)**2)/(2*s*s))/s,mx=Math.max(1/c.s0,1/c.sa,...(gc?[1/gc.s0,1/gc.sa]:[])),Y=v=>base-v/mx*(base-top);
+  const path=(m,s,u,v)=>{let d='';const N=900;for(let i=0;i<=N;i++){const x=u+(v-u)*i/N;d+=(i?'L':'M')+X(x).toFixed(1)+' '+Y(pdf(x,m,s)).toFixed(1);}return d;};
+  const area=(m,s,u,v,fill,op)=>{u=Math.max(u,F.a);v=Math.min(v,F.b);return v<=u?'':`<path d="${path(m,s,u,v)}L${X(v)} ${base}L${X(u)} ${base}Z" fill="${fill}" fill-opacity="${op}"/>`;};
+  const lo=c.lo===null?F.a:c.lo,hi=c.hi===null?F.b:c.hi;
+  let s='<defs><pattern id="hat-'+id+'" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="var(--h0)" fill-opacity=".3"/><rect width="3.5" height="8" fill="var(--h0)"/></pattern></defs>';
+  const tails=(m,sd,f,o)=>(c.lo!==null?area(m,sd,F.a,lo,f,o):'')+(c.hi!==null?area(m,sd,hi,F.b,f,o):'');
+  if(show.pw)s+=tails(S.pa,c.sa,'var(--pow)',.5);
+  if(show.t2)s+=area(S.pa,c.sa,lo,hi,'var(--ha)',.45);
+  if(show.t1)s+=tails(S.p0,c.s0,`url(#hat-${id})`,.9);
+  if(g)for(const[m,sd,m2,s2,k]of[[g.p0,gc.s0,S.p0,c.s0,'--h0'],[g.pa,gc.sa,S.pa,c.sa,'--ha']])if(m!==m2||Math.abs(sd-s2)>1e-9)s+=`<path class="ghost" d="${path(m,sd,F.a,F.b)}" fill="none" stroke="var(${k})" stroke-width="2" stroke-dasharray="6 5" opacity=".5"/>`;
+  if(g&&crit)for(const[v,now]of[[gc.lo,c.lo],[gc.hi,c.hi]])if(v!==null&&now!==null&&Math.abs(v-now)>1e-9&&v>F.a&&v<F.b)s+=`<line x1="${X(v)}" x2="${X(v)}" y1="${top+30}" y2="${base}" stroke="var(--ink)" stroke-width="2" stroke-dasharray="6 5" opacity=".4"/>`;
+  const dim=t=>o.truth&&o.truth!==t?' opacity=".22"':'';
+  for(const[m,k,sd]of[[S.p0,'--h0',c.s0],[S.pa,'--ha',c.sa]])s+=`<line x1="${X(m)}" x2="${X(m)}" y1="${Y(pdf(m,m,sd))}" y2="${base}" stroke="var(${k})" stroke-dasharray="3 5" opacity=".7"/>`;
+  s+=`<path d="${path(S.p0,c.s0,F.a,F.b)}" fill="none" stroke="var(--h0)" stroke-width="3"${dim('h0')}/><path d="${path(S.pa,c.sa,F.a,F.b)}" fill="none" stroke="var(--ha)" stroke-width="3"${dim('ha')}/>`;
+  s+=lab(F,X(S.p0),16,`If H₀ is true: ${par()} = ${fp(S.p0)}`,'var(--h0)')+lab(F,X(S.pa),36,`If Hₐ is true: ${par()} = ${fp(S.pa)}`,'var(--ha)');
+  s+=axis(F,base);
+  if(crit){ // critical values and decision strip
+    const sy=base+30,seg=(u,v,rej)=>{u=clamp(u,F.a,F.b);v=clamp(v,F.a,F.b);const w=X(v)-X(u);if(w<=1)return'';const t=w>(rej?74:125)?(rej?'Reject H₀':'Fail to reject H₀'):!rej&&w>58?'Fail to':'';
+      return`<rect x="${X(u)}" y="${sy}" width="${w}" height="22" fill="${rej?'var(--ink)':'var(--surface2)'}" stroke="var(--ink)"/>`+(t?`<text x="${X(u)+w/2}" y="${sy+16}" text-anchor="middle" style="fill:${rej?'var(--surface)':'var(--ink)'}">${t}</text>`:'');};
+    if(c.lo!==null)s+=seg(F.a,lo,true);s+=seg(lo,hi,false);if(c.hi!==null)s+=seg(hi,F.b,true);
+    const cr=[c.lo,c.hi].filter(v=>v!==null&&v>F.a&&v<F.b),mg=mo().diff?66:34,close=cr.length>1&&X(cr[1])-X(cr[0])<mg*2+20;
+    cr.forEach((v,i)=>{const x=X(v);s+=`<line x1="${x}" x2="${x}" y1="${top-4}" y2="${base+6}" stroke="var(--ink)" stroke-width="2"/><text x="${clamp(x,mg,F.W-mg)}" y="${sy+38}" text-anchor="${close?(i?'start':'end'):'middle'}">${mo().st} = ${fs(v)}</text>`;
+      if(main&&USE.dragCutoff&&can('al'))s+=`<g data-cut="1"><rect x="${x-16}" y="${top-4}" width="32" height="${base-top-22}" fill="transparent"/><rect x="${x-13}" y="${top+4}" width="26" height="22" rx="6" fill="var(--ink)"/><path d="M${x-3} ${top+10}l-5 5 5 5M${x+3} ${top+10}l5 5-5 5" fill="none" stroke="var(--surface)" stroke-width="2"/><title>Drag to change the critical value and α</title></g>`;});
+  }
+  if(o.mark!=null){const x=X(clamp(o.mark,F.a,F.b));s+=`<line x1="${x}" x2="${x}" y1="${base-60}" y2="${base}" stroke="var(--ink)" stroke-width="2.5"/><path d="M${x} ${base}l-9 -16h18z" fill="var(--maize)" stroke="var(--ink)" stroke-width="2"/>`;}
+  if(main&&can(S.mode==='dprop'?'p1':'pa'))s+=`<g id="handle"><circle cx="${X(S.pa)}" cy="${base}" r="22" fill="transparent"/><circle cx="${X(S.pa)}" cy="${base}" r="9" fill="var(--ha)" stroke="var(--surface)" stroke-width="3"/><title>Drag to change the alternative value</title></g>`;
+  put(id,F.W,H,s,`Two overlapping sampling distributions, centered at ${fp(S.p0)} if the null is true and ${fp(S.pa)} if the alternative is true.`+(crit?` Reject the null when the statistic is ${[c.lo!==null?'below '+fs(c.lo):'',c.hi!==null?'above '+fs(c.hi):''].filter(Boolean).join(' or ')}.`:''));
+}
+function put(id,W,H,s,label){const g=$(id);g.setAttribute('viewBox',`0 0 ${W} ${H}`);g.setAttribute('height',H);g.innerHTML=s;g.setAttribute('aria-label',label);}
+const kind=(t,rej)=>t==='h0'?(rej?{n:'Type I error',c:'var(--h0)'}:{n:'Correct decision',c:'var(--ok)'}):(rej?{n:'Correct decision',c:'var(--pow)'}:{n:'Type II error',c:'var(--ha)'});
+
+function bins(c){ // one stack per count for a proportion; otherwise bins whose edges sit on the critical values
+  if(S.mode==='prop')return{w:1/S.n,at:k=>k/S.n,idx:x=>Math.round(x*S.n)};
+  const o=c.lo!==null?c.lo:c.hi,w=c.lo!==null&&c.hi!==null?(c.hi-c.lo)/Math.round(8*c.z):c.s0/4;
+  return{w,at:k=>o+(k+.5)*w,idx:x=>Math.floor((x-o)/w)};
+}
+function drawSim(c){ // each stack holds [fail to reject, reject]
+  const B=bins(c),F=frame(),{X}=F,d=S.sims[S.truth],top=8,base=190,crit=$('crit').checked;
+  let s='';const cw=X(F.a+B.w)-X(F.a),ks=Object.keys(d.x).map(Number),mx=Math.max(1,...ks.map(k=>d.x[k][0]+d.x[k][1])),r=Math.min(cw*.46,6),dots=r>=2&&mx*2*r<=base-top;
+  for(const k of ks){const v=B.at(k);if(v<F.a-1e-9||v>F.b+1e-9)continue;const x=X(v);let y=0;
+    for(const j of[0,1]){const m=d.x[k][j],col=kind(S.truth,!!j).c;if(!m)continue;
+      if(dots)for(let i=0;i<m;i++)s+=`<circle cx="${x}" cy="${base-r-1-(y+i)*2*r}" r="${r*.92}" fill="${col}"/>`;
+      else{const u=(base-top-6)/mx,w=Math.max(1,Math.min(cw*.86,26));s+=`<rect x="${x-w/2}" y="${base-(y+m)*u}" width="${w}" height="${m*u}" fill="${col}"/>`;}
+      y+=m;}}
+  if(crit&&d.tot)for(const v of[c.lo,c.hi])if(v!==null&&v>F.a&&v<F.b)s+=`<line x1="${X(v)}" x2="${X(v)}" y1="${top}" y2="${base}" stroke="var(--ink)" stroke-width="2"/>`;
+  if(!d.tot)s+=`<text class="m" x="${F.W/2}" y="100" text-anchor="middle">No samples yet for this truth.</text>`;
+  s+=axis(F,base)+`<text class="m" x="${F.W/2}" y="${base+41}" text-anchor="middle">${mo().stName} ${mo().st}${F.W<520||!crit?'':' (vertical line: critical value)'}</text>`;
+  put('sim',F.W,base+46,s,`${d.tot} simulated samples; ${d.rej} led to rejecting the null.`);
+}
+function drawGraph(){
+  if($('pg').hidden)return;
+  const W=Math.max(280,$('graph').clientWidth||800),L=44,R=W-26,T=16,Bt=206,two=mo().diff,n=two?S.n1+S.n2:S.n;
+  let a,b,cur,at,title;
+  if(graphX==='n'){
+    const l=two?[S.lim.n1[0]+S.lim.n2[0],S.lim.n1[1]+S.lim.n2[1]]:S.lim.n;
+    cur=n;
+    at=v=>two?{n1:S.n1*v/n,n2:S.n2*v/n}:{n:v};
+    const wide=big(two?'n1':'n')&&(n>l[1]||calc({...S,...at(l[1])}).pw<.9);
+    a=Math.min(l[0],n);b=Math.max(l[1]*(wide?5:1),n*(wide?1:1.25));title=two?(W<520?'Total sample size n₁ + n₂':'Total sample size n₁ + n₂ (keeping the same ratio)'):'Sample size n';
+  }else if(graphX==='al'){a=.001;b=.25;cur=S.al;at=v=>({al:v});title='Significance level α';}
+  else{
+    if(S.mode==='dprop'){a=.01-S.p2;b=.99-S.p2;at=v=>({p1:S.p2+v,pa:v});title=`Alternative p₁ − p₂ (p₂ stays ${fp(S.p2)})`;}
+    else{[a,b]=S.lim.pa;at=v=>({pa:v});title=`Alternative ${par()}`;}
+    if(S.dir==='lt')b=S.p0;if(S.dir==='gt')a=S.p0;cur=S.pa;a=Math.min(a,cur);b=Math.max(b,cur);
+  }
+  const X=v=>L+(v-a)/(b-a)*(R-L),Y=v=>Bt-v*(Bt-T),pw=v=>calc({...S,...at(v)}).pw;
+  let s='';for(let k=0;k<=5;k++){const y=Y(k/5);s+=`<line x1="${L}" x2="${R}" y1="${y}" y2="${y}" stroke="${k?'var(--line)':'var(--muted)'}"/><text class="m" x="${L-8}" y="${y+5}" text-anchor="end">${(k/5).toFixed(1)}</text>`;}
+  const q=niceStep((b-a)/(W<520?4:8)),dc=Math.max(0,-Math.floor(Math.log10(q)+1e-9));
+  for(let k=Math.ceil(a/q-1e-6);k<=b/q+1e-6;k++)s+=`<line x1="${X(k*q)}" x2="${X(k*q)}" y1="${Bt}" y2="${Bt+6}" stroke="var(--muted)"/><text class="m" x="${X(k*q)}" y="${Bt+21}" text-anchor="middle">${k===0?'0':q>=1?neg(comma(k*q)):neg((k*q).toFixed(dc))}</text>`;
+  let d='';for(let i=0;i<=200;i++){const v=a+(b-a)*i/200;d+=(i?'L':'M')+X(v).toFixed(1)+' '+Y(pw(v)).toFixed(1);}
+  const y=Y(pw(cur)),x=X(cur),up=pw(cur+(b-a)/400)>=pw(cur-(b-a)/400),low=y<Bt-34&&(up?x<W-130:x>L+130),right=up===low;
+  s+=`<path d="${d}" fill="none" stroke="var(--pow)" stroke-width="3.5"/><line x1="${x}" x2="${x}" y1="${y}" y2="${Bt}" stroke="var(--ink)" stroke-dasharray="4 4"/><circle cx="${x}" cy="${y}" r="8" fill="var(--pow)" stroke="var(--surface)" stroke-width="3"/>`;
+  s+=`<text x="${x+(right?13:-13)}" y="${low?y+24:Math.max(14,y-13)}" text-anchor="${right?'start':'end'}" font-weight="700" style="font-size:15px;paint-order:stroke;stroke:var(--surface);stroke-width:5px">Now: ${f3(pw(cur))}</text>`;
+  s+=`<text x="${(L+R)/2}" y="${Bt+42}" text-anchor="middle">${title}</text>`;
+  put('graph',W,Bt+48,s,`Graph of power against ${title}. Power is now ${f3(pw(cur))}.`);
+  $('gyou').textContent=graphX==='n'?'The curve keeps everything except sample size the same.':graphX==='al'?'The curve keeps everything except α the same.':'The curve keeps everything except the alternative value the same.';
+}
+// ---------- render ----------
+function render(){
+  const c=calc(S),v={t1:c.t1,t2:c.t2,pw:c.pw},D=mo().diff,ip=mo().html,g=S.pre&&PRE[S.pre].g;
+  all('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===S.mode));
+  all('[data-for]').forEach(e=>{e.hidden=!e.dataset.for.split(' ').includes(S.mode);});
+  all('.nnote').forEach(e=>{e.hidden=!big(mo().diff?'n1':'n');});all('.sym').forEach(e=>e.innerHTML=ip);all('.sym0').forEach(e=>e.innerHTML=ip+'<sub>0</sub>');
+  $('pword').textContent=mo().word||'';
+  all('[data-g]').forEach(e=>{e.textContent=g?' ('+g[e.dataset.g]+')':'';});
+  $('hyps').innerHTML=hyps();
+  $('story').textContent=S.pre?PRE[S.pre].story:'';
+  for(const k of mo().keys){const e=$(k),r=$(k+'-r');[r.min,r.max,r.step]=S.mode==='mean'&&k==='p0'?S.lim.pa:big(k)?[5,200+8*GAP,1]:S.lim[k];if(k[0]==='n')r.setAttribute('aria-valuetext',S[k]);
+    if(document.activeElement!==e||e.dataset.done)e.value=S[k];r.value=toPos(k,S[k]);e.disabled=r.disabled=!can(k);}
+  all('[data-d]').forEach(b=>{b.innerHTML=`${D?par():ip} ${hs(b.dataset.d)} ${fp(S.p0)}`;b.setAttribute('aria-pressed',b.dataset.d===S.dir);b.disabled=act==='challenges';});
+  all('[data-pre]').forEach(b=>{b.hidden=PRE[b.dataset.pre].mode!==S.mode;b.setAttribute('aria-pressed',b.dataset.pre===S.pre);});
+  all('[data-t]').forEach(b=>{const h=b.dataset.t==='h0';b.innerHTML=`H<sub>${h?0:'a'}</sub> is true (${par()} = ${fp(h?S.p0:S.pa)})`;b.setAttribute('aria-pressed',b.dataset.t===S.truth);});
+  all('.show').forEach(b=>{const on=show[b.dataset.s];b.setAttribute('aria-pressed',on);b.querySelector('.v').textContent=on?f3(v[b.dataset.s]):'?';});
+  all('[data-x]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.x===graphX));
+  drawChange();drawCurves(c);
+  if(act==='challenges')renderCh();else{drawGraph();renderLog(v);renderSim(c,v);}
+}
+const s1='<sub>1</sub>',s2='<sub>2</sub>';
+const COLS={ // compare table: heading and value
+  prop:[['<i>p</i><sub>0</sub>',r=>fp(r.p0)],['H<sub>a</sub>',0],['Alternative <i>p</i>',r=>fp(r.pa)],['<i>n</i>',r=>r.n]],
+  mean:[['μ<sub>0</sub>',r=>fp(r.p0)],['H<sub>a</sub>',0],['Alternative μ',r=>fp(r.pa)],['<i>n</i>',r=>r.n],['σ',r=>fp(r.sd)]],
+  dprop:[['H<sub>a</sub>',0],['<i>p</i>'+s1,r=>fp(r.p1)],['<i>p</i>'+s2,r=>fp(r.p2)],['<i>n</i>'+s1,r=>r.n1],['<i>n</i>'+s2,r=>r.n2]],
+  dmean:[['H<sub>a</sub>',0],['Alternative '+MODE.dmean.html,r=>fp(r.pa)],['<i>n</i>'+s1,r=>r.n1],['<i>n</i>'+s2,r=>r.n2],['σ'+s1,r=>fp(r.sd1)],['σ'+s2,r=>fp(r.sd2)]]
+};
+function renderLog(v){
+  const cols=[...COLS[S.mode],['α',r=>f2(r.al)],...[['Type I','t1'],['Type II','t2'],['Power','pw']].map(([h,k])=>[h,r=>show[k]?f3(r[k]):'?'])];
+  const ha=r=>`${mo().html} ${hs(r.dir)} ${fp(r.p0)}`,row=(r,id,cl)=>`<tr class="${cl}"><td>${id}</td>${cols.map(([h,f])=>`<td>${(f||ha)(r)}</td>`).join('')}</tr>`;
+  $('loghead').innerHTML='<tr><th>Saved</th>'+cols.map(q=>`<th>${q[0]}</th>`).join('')+'</tr>';
+  $('log').innerHTML=S.log.map(r=>row(r,'#'+r.id,'')).join('')+row({...S,...v},'Now','now');
+}
+function renderSim(c,v){
+  drawSim(c);
+  const l=S.sims.last,d0=S.sims[S.truth];
+  if(l){const k=kind(l.t,l.rej),z=l.z,P=pval(z);
+    $('latest').innerHTML=`<b>Latest sample:</b> ${l.txt}${mo().st} = ${fs(l.x)}. z = ${neg(z.toFixed(2))}, <span class="nw">P-value</span> ${P<.0005?'&lt; 0.001':'= '+P.toFixed(3)}.<br>P-value ${l.rej?'&lt;':'≥'} α = ${S.al}, so we ${l.rej?'<b>reject H₀</b>':'<b>fail to reject H₀</b>'}. <b class="tag" style="--c:${k.c}">${k.n}</b>`;
+  }else $('latest').textContent=`Press “1 sample” to take ${mo().diff?'one sample from each group':'a sample'} and run the test.`;
+  const box=(t,rej)=>{const d=S.sims[t],k=kind(t,rej),n=rej?d.rej:d.tot-d.rej;return`<td class="${l&&l.t===t&&l.rej===rej?'last':''}"><span class="sw" style="background:${k.c}"></span>${k.n}<span class="n">${comma(n)}</span>${d.tot?(n/d.tot).toFixed(3)+' of samples':'&nbsp;'}</td>`;};
+  $('tb').innerHTML=`<tr><th>Reject H₀</th>${box('h0',true)}${box('ha',true)}</tr><tr><th>Fail to reject H₀</th>${box('h0',false)}${box('ha',false)}</tr>`;
+  const key=S.truth==='h0'?'t1':'pw',long=show[key]&&d0.tot>=100,f1=x=>+x.toFixed(1);let t;
+  if(isMean()){t=`These curves treat σ as known and ${mo().diff?'both populations':'the population'} as Normal, so each test uses z. With real data you’d use s and a t test, and the power would be a little lower.`;
+    if(long)t+=` Over many samples, the simulated rate settles near ${f3(v[key])}.`;
+  }else{
+    const D=mo().diff,q=D?pooled(S):S.p0,cts=D?[S.n1*q,S.n1*(1-q),S.n2*q,S.n2*(1-q)]:[S.n*q,S.n*(1-q)],ok=cts.every(x=>x>=10-1e-9);
+    t=D?`Large Counts, using the combined proportion ${q.toFixed(3)}: ${cts.map(f1).join(', ')}. `:`Large Counts: n·p₀ = ${+cts[0].toFixed(2)} and n(1 − p₀) = ${+cts[1].toFixed(2)}. `;
+    t+=ok?(D?'All are at least 10.':'Both are at least 10.'):`<span class="warn">Not ${D?'all':'both'} at least 10</span>, so the smooth curves are only a rough guide.`;
+    if(D&&S.truth==='h0')t+=' When H₀ is true, both groups are given this combined proportion.';
+    if(D)t+=' Each pair of samples uses its own p̂c, so a sample very close to a critical value can go either way.';
+    if(long){const e=exactReject(c);if(e!==null)t+=` The curve says to reject ${f3(v[key])} of the time. Real samples have whole-number counts, so over many samples the simulated rate settles near ${f3(e)}.`;}
+  }
+  $('simnote').innerHTML=t;
+}
+// ---------- sampling ----------
+const randn=()=>Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(2*Math.PI*Math.random());
+const binom=(n,p)=>{let x=0;for(let j=0;j<n;j++)if(Math.random()<p)x++;return x;};
+function sample(c){
+  const h0=S.truth==='h0',m=h0?S.p0:S.pa,g=(S.pre&&PRE[S.pre].g)||['group 1','group 2'];
+  if(S.mode==='prop'){const x=binom(S.n,m),q=x/S.n;return{x:q,z:(q-S.p0)/c.s0,txt:`${x} ${(S.pre&&PRE[S.pre].one)||'successes'} out of ${S.n}, so `};}
+  if(S.mode==='dprop'){const pc=pooled(S),a=binom(S.n1,h0?pc:S.p1),b=binom(S.n2,h0?pc:S.p2);return{x:a/S.n1-b/S.n2,z:zDiff(a,b),txt:`${a} of ${S.n1} (${g[0]}) and ${b} of ${S.n2} (${g[1]}), so `};}
+  const x=m+c.s0*randn(); // the sample mean, or difference in means, is exactly Normal here
+  return{x,z:(x-S.p0)/c.s0,txt:S.mode==='mean'?`${S.n} values, with `:`${S.n1} and ${S.n2} values, with `};
+}
+// ---------- events ----------
+function setter(k,v){touch(k);apply(k,v);changed();}
+function apply(k,v){
+  say('');
+  if(k==='al')S.al=Math.round(clamp(v,.001,.25)*1000)/1000;
+  else if(k==='n'||k==='n1'||k==='n2')S[k]=Math.round(clamp(v,5,5000));
+  else if(k==='p1'||k==='p2')fixPair(k,v);
+  else if(k==='sd1'||k==='sd2'){v=+clamp(v,.001,1e6).toFixed(4);S[k]=v;const[a,b,st]=S.lim[k];if(v<a||v>b)S.lim[k]=[Math.min(a,v),Math.max(b,v),st];}
+  else if(k==='sd'){S.sd=+clamp(v,.001,1e6).toFixed(4);if(S.sd<S.lim.sd[0]||S.sd>S.lim.sd[1]){const u=10**Math.floor(Math.log10(S.sd/3));S.lim.sd=[u,Math.ceil(2*S.sd/u)*u,u].map(x=>+x.toFixed(6));rescale();fixPa(S.pa,true);}}
+  else if(k==='pa'){
+    if(S.mode==='dprop')fixPair('p1',S.p2+v);
+    else{const[a,b,st]=S.lim.pa;if(isMean()){if(drag)v=Math.round(v/st)*st;else if((v<a||v>b)&&v!==S.p0){S.pa=v;rescale();}}fixPa(v,false);}
+  }else if(S.mode==='mean'){const gap=S.pa-S.p0;S.p0=+v.toFixed(4);if(v<S.lim.pa[0]||v>S.lim.pa[1]){S.pa=S.p0+gap;rescale();fixPa(S.pa,true);}else fixPa(S.pa,false);}
+  else{S.p0=r2(clamp(v,.05,.95));fixPa(S.pa,false);}
+}
+for(const ev of['pointerup','pointercancel'])addEventListener(ev,()=>{held=false;});
+for(const k of['p0','pa','p1','p2','n','n1','n2','sd','sd1','sd2','al']){
+  $(k+'-r').addEventListener('input',e=>{const v=readSlider(k,e);if(predicting()){pending=null;verdict='';$(k).value=v;}else setter(k,v);});
+  $(k+'-r').addEventListener('change',e=>{if(predicting())propose(k,readSlider(k,e));});
+  $(k+'-r').addEventListener('pointerdown',()=>{gK='';held=true;});
+  $(k).addEventListener('change',e=>{const v=parseFloat(e.target.value);e.target.dataset.done=1;if(isFinite(v)){if(predicting())propose(k,v);else setter(k,v);}else render();delete e.target.dataset.done;});
+}
+all('[data-d]').forEach(b=>b.onclick=()=>{
+  const was=S.dir,d=b.dataset.d;if(was===d)return;S.dir=d;say('');clearChange();
+  if(S.mode==='dprop'){if((d==='gt'&&S.pa<0)||(d==='lt'&&S.pa>0)){[S.p1,S.p2]=[S.p2,S.p1];S.pa=r2(S.p1-S.p2);}}
+  else fixPa(S.pa,true);
+  changed();
+});
+all('[data-pre]').forEach(b=>b.onclick=()=>{Object.assign(S,load(b.dataset.pre));say('');clearChange();clearSims();render();});
+all('.show').forEach(b=>b.onclick=()=>{show[b.dataset.s]=!show[b.dataset.s];render();});
+all('[data-t]').forEach(b=>b.onclick=()=>{S.truth=b.dataset.t;render();});
+all('[data-m]').forEach(b=>b.onclick=()=>{tab=b.dataset.m;S=TABS[tab];say('');clearChange();render();});
+all('[data-x]').forEach(b=>b.onclick=()=>{graphX=b.dataset.x;render();});
+all('[data-k]').forEach(b=>b.onclick=()=>{
+  const c=calc(S),d=S.sims[S.truth],B=bins(c);
+  for(let i=0;i<+b.dataset.k;i++){const q=sample(c),rej=rejZ(q.z,c),k=B.idx(q.x);(d.x[k]=d.x[k]||[0,0])[+rej]++;d.tot++;if(rej)d.rej++;S.sims.last={...q,t:S.truth,rej};}
+  render();
+});
+$('reset').onclick=()=>{clearSims();render();};
+$('save').onclick=()=>{const c=calc(S),r={id:S.id++,p0:S.p0,dir:S.dir,t1:c.t1,t2:c.t2,pw:c.pw};mo().keys.forEach(k=>{r[k]=S[k];});S.log.push(r);render();};
+$('clear').onclick=()=>{S.log=[];S.id=1;render();};
+$('crit').onchange=$('ghost').onchange=render;
+$('predon').onchange=()=>{pending=null;verdict='';render();};
+$('pgb').onclick=()=>{const h=$('pg').hidden=!$('pg').hidden;$('pgb').setAttribute('aria-expanded',!h);$('pgb').textContent=h?'Show power graph':'Hide power graph';render();};
+const cv=$('curves');
+let held2=null; // value waiting for a prediction while dragging
+cv.addEventListener('pointerdown',e=>{const k=e.target.closest('#handle')?'pa':e.target.closest('[data-cut]')?'al':'';if(!k)return;drag=k;gK='';held=true;held2=null;cv.setPointerCapture(e.pointerId);e.preventDefault();});
+cv.addEventListener('pointermove',e=>{if(!drag)return;
+  const F=frame(),px=e.clientX-cv.getBoundingClientRect().left;let v=F.a+(px-F.L)/(F.R-F.L)*(F.b-F.a);
+  if(drag==='al'){const z=(v-S.p0)/calc(S).s0;v=clamp(pval(z),.001,.25);}
+  if(predicting()){held2=v;const g=drag==='pa'?$('handle'):cv.querySelector('[data-cut]');if(g&&drag==='pa')g.setAttribute('transform',`translate(${px-F.X(S.pa)} 0)`);if(drag==='al')$('al').value=Math.round(v*1000)/1000;}
+  else setter(drag,v);});
+for(const ev of['pointerup','pointercancel'])cv.addEventListener(ev,()=>{if(!drag)return;const k=drag;drag=false;held=false;if(held2!==null){const v=held2;held2=null;const st=S.lim.pa[2];propose(k,k==='pa'&&isMean()?Math.round(v/st)*st:v);}else render();});
+// ---------- moving between activities ----------
+let act='explore',tab='prop';
+const inS=(o,fn)=>{const keep=S;S=o;try{return fn();}finally{S=keep;}}; // run fn as if o were the problem on screen
+const btns=(o,attr,sel)=>Object.entries(o).map(([k,t])=>`<button class="chip" data-${attr}="${k}" aria-pressed="${k===String(sel)}">${t}</button>`).join('');
+const TITLES={ft:'Free throws',party:'Graduation party',sleep:'Hours of sleep',prom:'Prom',toys:'Better sleep',vitamin:'Multivitamin',menu:'Starbucks menus'};
+const fb=(ok,t)=>`<p class="fb ${ok?'good':'bad'}">${t}</p>`;
+function draw(){if(act==='mystery')renderMystery();else if(act==='words')renderWords();else render();}
+function go(a){
+  if(!TABNAMES.includes(a)||(a!=='explore'&&!USE[a]))a='explore';
+  act=a;clearChange();
+  S=a==='challenges'?CHS[ci]:TABS[tab];show=a==='challenges'?showC:showE;
+  all('[data-act]').forEach(e=>{e.hidden=!e.dataset.act.split(' ').includes(a);});
+  all('[data-go]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.go===a));
+  draw();
+}
+const goTo=a=>{try{history.replaceState(null,'',a==='explore'?location.pathname+location.search:'#'+a);}catch(e){}go(a);};
+
+// ---------- mystery mode ----------
+let mk='ft',MS=null,my=null;const tally={n:0,ok:0,t1:0,t2:0};
+function newMystery(){MS=start(mk);MS.truth=Math.random()<.5?'h0':'ha';my={step:0,tries:{}};}
+function takeMystery(){inS(MS,()=>{const c=calc(S);let q,P;
+  do{q=sample(c);P=pval(q.z);}while(Math.abs(P-S.al)<.0006); // skip samples whose rounded P-value would look tied with alpha
+  Object.assign(my,{step:1,q,P,rej:P<S.al});});}
+function renderMystery(){
+  if(!MS)newMystery();
+  inS(MS,()=>{
+    const c=calc(S),W=WORDS[mk],m=my,E=m.rej?'Type I':'Type II';let h='';
+    const step=(n,t,b)=>`<div class="step"><h3>${n}. ${t}</h3>${b}</div>`;
+    h+=step(1,'Take a sample',`<p>The page has secretly picked the truth. Either H₀ is true (${W.nul}) or H<sub>a</sub> is true (${W.alt}).</p>`+
+      (m.step?`<p>${m.q.txt}${mo().st} = ${fs(m.q.x)}. z = ${neg(m.q.z.toFixed(2))}, <span class="nw">P-value</span> ${m.P<.0005?'&lt; 0.001':'= '+m.P.toFixed(3)}, α = ${f2(S.al)}.</p>`:'<button class="btn" data-my="take">Take one sample and run the test</button>'));
+    if(m.step>=1)h+=step(2,'Make a decision',
+      (m.step===1?`<div class="row"><button class="btn" data-dec="1">Reject H₀</button><button class="btn" data-dec="0">Fail to reject H₀</button></div>`:'')+
+      (m.step>1?fb(true,`Yes. The P-value is ${m.rej?'less':'greater'} than α, so we ${m.rej?'reject':'fail to reject'} H₀. We ${m.rej?'have':'don’t have'} convincing evidence that ${W.ha}.`):m.tries.dec?fb(false,'Compare the P-value with α again. We reject H₀ only when the P-value is less than α.'):''));
+    if(m.step>=2){
+      const why={'Type I':'A Type I error means rejecting H₀ when it’s true. You didn’t reject H₀, so that can’t have happened.','Type II':'A Type II error means failing to reject H₀ when Hₐ is true. You rejected H₀, so that can’t have happened.',none:'You used one random sample, so your decision could be wrong. Which mistake fits the decision you made?'};
+      h+=step(3,'Which error could you have made?',
+        (m.step===2?`<div class="row"><button class="btn" data-err="Type I">Type I error</button><button class="btn" data-err="Type II">Type II error</button><button class="btn" data-err="none">No error is possible</button></div>`+(m.tries.err?fb(false,why[m.tries.err]):''):
+        fb(true,`Yes, a ${E} error is possible. Here, that would mean ${m.rej?`finding convincing evidence that ${W.ha}, when really ${W.nul}`:`not finding convincing evidence that ${W.ha}, when really ${W.alt}`}.`)));}
+    if(m.step>=3){const right=(S.truth==='ha')===m.rej;
+      h+=step(4,'Reveal the truth',m.step===3?'<p>In a real study you’d have to stop here. You’d never find out whether you were right.</p><button class="btn" data-my="reveal">Reveal the truth</button>':
+        `<p><b>${S.truth==='h0'?'H₀':'Hₐ'} was true:</b> ${S.truth==='h0'?W.nul:W.alt}.</p>`+fb(right,right?'Your decision was correct this time.':`You made a ${E} error, even though you did the test correctly. Random samples sometimes mislead us.`)+'<button class="btn" data-my="again">Play another round</button>');}
+    $('mysteps').innerHTML=h;
+    $('mypick').innerHTML=btns(TITLES,'mk',mk);
+    $('myhyp').innerHTML=hyps();$('mystory').textContent=PRE[mk].story;
+    drawCurves(c,{id:'mycurves',crit:m.step===4,show:{},mark:m.step?m.q.x:null,truth:m.step===4?S.truth:null});
+    $('mynote').textContent=!m.step?'Your sample will come from one of these two curves.':m.step<4?'The triangle marks your sample. Which curve do you think it came from?':`Your sample came from the ${S.truth==='h0'?'red':'blue'} curve.`;
+  });
+  $('myscore').innerHTML=[['Rounds',tally.n],['Correct decisions',tally.ok],['Type I errors',tally.t1],['Type II errors',tally.t2]].map(([k,v])=>`<div>${k}<b>${v}</b></div>`).join('');
+}
+$('mystery').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.mk){mk=d.mk;newMystery();}
+  else if(d.my==='take')takeMystery();
+  else if(d.dec){if((d.dec==='1')===my.rej)my.step=2;else my.tries.dec=1;}
+  else if(d.err){if(d.err===(my.rej?'Type I':'Type II'))my.step=3;else my.tries.err=d.err;}
+  else if(d.my==='reveal'){my.step=4;tally.n++;const h0=MS.truth==='h0';if(h0!==my.rej)tally.ok++;else if(h0)tally.t1++;else tally.t2++;}
+  else if(d.my==='again')newMystery();
+  else return;
+  renderMystery();
+});
+
+// ---------- challenges ----------
+// allow = the controls students may change; test returns [solved, message]
+const CH=[
+  {pre:'ft',allow:['n'],title:'Smallest sample',goal:'Mr. Jackson wants the power to be at least 0.90. What is the smallest number of free throws that will do it?',
+   test:(s,c)=>c.pw<.9?[0,`Not yet. With n = ${s.n}, power is ${f3(c.pw)}.`]:calc({...s,n:s.n-1}).pw>=.9?[0,`n = ${s.n} works, but a smaller sample would work too.`]:[1,`n = ${s.n} is the smallest sample that works. A larger sample makes both curves narrower, so they overlap less.`]},
+  {pre:'ft',allow:['al'],title:'Fewer Type II errors',goal:'Mrs. Zikeli will only shoot 50 free throws. Get the probability of a Type II error down to 0.10 or less, with α as small as you can.',
+   test:(s,c)=>c.t2>.1?[0,`Not yet. The probability of a Type II error is ${f3(c.t2)}.`]:s.al>.1155?[0,'That works, but a smaller α would work too.']:[1,`α = ${f2(s.al)} does it, but look at the cost. A Type I error is now more than twice as likely as it was at α = 0.05. With n fixed, lowering one error raises the other.`]},
+  {pre:'ft',allow:['n','al'],title:'Shrink both errors',goal:'Get the probability of a Type I error down to 0.01 and the power up to at least 0.90. Use no more than 110 free throws.',
+   test:(s,c)=>s.al>.01?[0,`Not yet. The probability of a Type I error is ${f2(s.al)}.`]:c.pw<.9?[0,`Not yet. Power is ${f3(c.pw)}.`]:s.n>110?[0,'That works, but it uses more than 110 free throws.']:[1,'You lowered both errors at once. Changing α only trades one error for the other, so it took a larger sample to shrink both.']},
+  {pre:'vitamin',allow:['pa'],title:'What can this test detect?',goal:'The researchers can’t change n or α now. How large would the true difference have to be for this test to have about an 0.80 probability of detecting it?',set:{lim:{pa:[-4,4,.05]},pa:.5},
+   test:(s,c)=>Math.abs(c.pw-.8)>.012?[0,`Not yet. If the true difference were ${fp(s.pa)}, power would be ${f3(c.pw)}. Aim for about 0.80.`]:[1,`This test has about an 80% chance of detecting a true difference of ${fp(s.pa)} points. It would miss a smaller difference more often. In real life researchers don’t get to choose the true difference.`]},
+  {pre:'prom',allow:['n1','n2'],title:'Spend 200 surveys',goal:'The student council can survey 200 students in all. How should they split them between seniors and juniors to get the most power?',set:{n1:40,n2:160},
+   test:(s,c)=>{const t=s.n1+s.n2;return t>200?[0,`That’s ${t} students. The limit is 200.`]:c.pw<.708?[0,`Power is ${f3(c.pw)} with ${t} students. A different split does better.`]:[1,`Power is ${f3(c.pw)}. Splitting the students about evenly gives the most power, because a small sample in either group makes the difference harder to estimate.`];}}
+];
+const newCh=i=>{const h=CH[i],o=start(h.pre),x=h.set||{};return{...o,...x,lim:{...o.lim,...(x.lim||{})}};};
+const CHS=CH.map((h,i)=>newCh(i)),done={},msgs={};let ci=0;
+function renderCh(){
+  const h=CH[ci],m=msgs[ci];
+  $('chpick').innerHTML=CH.map((x,i)=>`<button class="chip" data-ch="${i}" aria-pressed="${i===ci}">${done[i]?'✓ ':''}${i+1}. ${x.title}</button>`).join('');
+  $('chgoal').textContent=h.goal;
+  $('chcan').innerHTML='You can change: '+h.allow.map(k=>label(k)).join(' and ')+'.';
+  $('chmsg').innerHTML=m?fb(m[0],m[1]):'';
+}
+$('challenge').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.ch){ci=+b.dataset.ch;S=CHS[ci];clearChange();}
+  else if(b.id==='chcheck'){msgs[ci]=CH[ci].test(S,calc(S));if(msgs[ci][0])done[ci]=1;}
+  else if(b.id==='chreset'){S=CHS[ci]=newCh(ci);msgs[ci]=null;clearChange();}
+  render();
+});
+
+// ---------- sentence builder ----------
+// wording for each problem: alt = Ha's specific value, nul = H0's value, samp = the same number as a statistic, ha = what Ha claims, ex = the exact value
+const WORDS={
+  ft:{alt:'Mrs. Zikeli’s true free throw percentage is 53%',nul:'Mrs. Zikeli’s true free throw percentage is 70%',samp:'Mrs. Zikeli makes 53% of the free throws in her sample',ha:'her true free throw percentage is less than 70%',ex:'her true free throw percentage is exactly 53%'},
+  party:{alt:'the true proportion of invited guests who will attend is 0.70',nul:'the true proportion of invited guests who will attend is 0.75',samp:'70% of the guests in the sample plan to attend',ha:'the true proportion of invited guests who will attend is different from 0.75',ex:'the true proportion of invited guests who will attend is exactly 0.70'},
+  sleep:{alt:'the true mean hours of sleep at this school is 7.5',nul:'the true mean hours of sleep at this school is 8',samp:'the sample mean is 7.5 hours of sleep',ha:'the true mean hours of sleep at this school is less than 8',ex:'the true mean hours of sleep at this school is exactly 7.5'},
+  prom:{alt:'70% of all seniors and 55% of all juniors plan to attend prom',nul:'the same proportion of all seniors and all juniors plan to attend prom',samp:'70% of the seniors and 55% of the juniors in the samples plan to attend prom',ha:'a higher proportion of all seniors than all juniors plan to attend prom',ex:'the true difference in proportions is exactly 0.15'},
+  toys:{alt:'40% of children like these sleep better with a stuffed animal and 60% with a blanket',nul:'the same proportion of children like these sleep better with either one',samp:'40% of the stuffed animal group and 60% of the blanket group in the study slept better',ha:'a lower proportion of children like these sleep better with a stuffed animal than with a blanket',ex:'the true difference in proportions is exactly −0.20'},
+  vitamin:{alt:'the true mean memory score is 1.5 points higher with a multivitamin',nul:'the true mean memory score is the same with a multivitamin or a placebo',samp:'the multivitamin group’s sample mean is 1.5 points higher',ha:'the true mean memory score is higher with a multivitamin than with a placebo',ex:'the true mean memory score is exactly 1.5 points higher with a multivitamin'},
+  menu:{alt:'the true mean is 50 calories lower with labeled menus',nul:'the true mean number of calories is the same with or without labels',samp:'the labeled menu receipts in the sample average 50 fewer calories',ha:'the true mean number of calories is lower with labeled menus',ex:'the true mean is exactly 50 calories lower with labeled menus'}
+};
+const ASK={pw:'Power',t2:'Probability of a Type II error',t1:'Probability of a Type I error'};
+let wk='ft',wa='pw',slots=[],pick=[],checked=false;
+function newWords(){ // each option is [text, feedback]; empty feedback marks the right one
+  const W=WORDS[wk],c=inS(start(wk),()=>calc(S)),v={pw:f3(c.pw),t2:f3(c.t2),t1:f3(c.t1)},I=wa==='t1',N=ASK[wa].toLowerCase().replace('type i','Type I').replace('error','error');
+  const nm=wa==='pw'?'Power':'A Type II error',sm=wa==='pw'?'power':wa==='t2'?'a Type II error':'a Type I error';
+  slots=[
+    [[W.alt,I?'That’s what Hₐ says. A Type I error can only happen when H₀ is true.':''],[W.nul,I?'':`That’s what H₀ says. ${nm} is about what happens when Hₐ is true.`],[W.samp,'This describes a sample. The condition has to be about the true value for the whole population.']],
+    ['pw','t2','t1'].map(k=>[v[k],k===wa?'':`That’s ${k==='pw'?'the power':`the probability of a Type ${k==='t1'?'I':'II'} error`}, not the ${N}.`]),
+    [[`finding convincing evidence that ${W.ha}`,wa==='t2'?'That means rejecting H₀. A Type II error is failing to reject H₀.':''],
+     [`not finding convincing evidence that ${W.ha}`,wa==='t2'?'':`That means failing to reject H₀. With ${sm}, we reject H₀.`],
+     [`it being true that ${W.ha}`,'The truth doesn’t have a probability here. The first part of the sentence already says what’s true. The probability is about what the test finds.'],
+     [`finding convincing evidence that ${W.ex}`,'A test can’t prove an exact value. Rejecting H₀ only gives convincing evidence for what Hₐ claims.']]
+  ].map(o=>o.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]));
+  pick=[null,null,null];checked=false;
+}
+function renderWords(){
+  if(!slots.length)newWords();
+  const O=inS(start(wk),()=>`<b>${hyps()}</b> &nbsp; ${mo().keys.filter(k=>k[0]==='n').map(k=>`${label(k)} = ${S[k]}`).join(', ')}, α = ${f2(S.al)}`);
+  $('wpick').innerHTML=btns(TITLES,'wk',wk);$('wask').innerHTML=btns(ASK,'wa',wa);
+  $('winfo').innerHTML=O;// power is given, with the alternative in symbols so students still put it in context
+  $('wstory').innerHTML=PRE[wk].story+' '+inS(start(wk),()=>`<b class="given">The power of this test against the alternative ${S.mode==='dprop'?`${label('p1')} = ${fp(S.p1)} and ${label('p2')} = ${fp(S.p2)}`:`${mo().html} = ${fp(S.pa)}`} is ${f3(calc(S).pw)}.</b>`);
+  const good=i=>pick[i]!==null&&!slots[i][pick[i]][1],b=i=>{const t=pick[i]===null?['condition','number','what the test finds'][i]:slots[i][pick[i]][0];return`<span class="blank ${pick[i]===null?'':'on'} ${checked?(good(i)?'good':'bad'):''}">${t}</span>`;};
+  $('wsent').innerHTML=`If ${b(0)}, there is a ${b(1)} probability of ${b(2)}.`;
+  $('wslots').innerHTML=slots.map((o,i)=>`<div class="step"><h3>${['If…','there is a … probability','of…'][i]}</h3><div class="opt" role="group">${o.map((x,j)=>`<button data-slot="${i}" data-j="${j}" aria-pressed="${pick[i]===j}">${x[0]}</button>`).join('')}</div>${checked&&!good(i)?fb(false,slots[i][pick[i]][1]):''}</div>`).join('');
+  const full=pick.every(x=>x!==null),win=checked&&[0,1,2].every(good);
+  $('wcheck').disabled=!full;
+  $('wmsg').innerHTML=win?fb(true,'Your sentence is correct. It says what’s true, gives the probability, and says what the test would find, all in context.'):checked?fb(false,'Some parts need another look. Read the notes, change those parts, and check again.'):full?'':'<p class="note">Choose one option for each part, then check your sentence.</p>';
+}
+$('words').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.wk){wk=d.wk;newWords();}else if(d.wa){wa=d.wa;newWords();}
+  else if(d.slot){pick[+d.slot]=+d.j;checked=false;}
+  else if(b.id==='wcheck')checked=true;else return;
+  renderWords();
+});
+// ---------- start ----------
+all('[data-use]').forEach(e=>{if(!USE[e.dataset.use])e.style.display='none';});
+all('[data-go]').forEach(b=>b.onclick=()=>goTo(b.dataset.go));
+addEventListener('hashchange',()=>go(location.hash.slice(1)||'explore'));
+let lastW=0;const ro=new ResizeObserver(()=>{const w=document.querySelector('main').clientWidth;if(w!==lastW){lastW=w;draw();}});ro.observe(document.querySelector('main'));
+go(location.hash.slice(1)||'explore');
+})();
+</script>
+</body>
+</html>
